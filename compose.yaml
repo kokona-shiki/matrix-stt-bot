@@ -1,6 +1,6 @@
 services:
   app:
-    image: ghcr.io/hibobmaster/matrix-stt-bot:latest
+    image: ghcr.io/kokona-shiki/matrix-stt-bot:latest
     container_name: matrix-stt-bot
     restart: unless-stopped
     # build:
