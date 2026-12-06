@@ -1,0 +1,16 @@
+{
+    "homeserver": "https://xxxxx.xxxx.xxxx",
+    "user_id": "@xxxx:matrix.org",
+    "password": "xxxxxxxxxx",
+    "device_id": "GMIAZSVFF",
+    "room_id": "!xxxxxxxx:xxx.xxx.xxx",
+    "stt_backend": "funasr",
+    "model_size": "base",
+    "funasr_model": "iic/SenseVoiceSmall",
+    "funasr_language": "auto",
+    "funasr_use_itn": true,
+    "funasr_ncpu": 0,
+    "cpu_threads": 0,
+    "import_keys_path": "element-keys.txt",
+    "import_keys_password": "xxxxxxxxxxxx"
+}
