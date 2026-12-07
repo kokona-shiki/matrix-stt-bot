@@ -44,6 +44,25 @@ For SenseVoice, `funasr_language` accepts `auto`, `zn`, `en`, `yue`, `ja`, `ko` 
 
 FunASR requires PyTorch and ModelScope model downloads, so the Docker image will be much larger than the Whisper-only setup. All transcription results are converted to Simplified Chinese before being sent back to Matrix.
 
+### Larger FunASR models
+
+`funasr_model` is not limited to `iic/SenseVoiceSmall`. The bot detects SenseVoice by the model name: SenseVoice keeps the `language` / `use_itn` arguments and `rich_transcription_postprocess`; other models use plain `generate(input=...)` and concatenate all returned segments.
+
+Example with Paraformer-large, VAD and punctuation:
+
+```json
+{
+    "stt_backend": "funasr",
+    "funasr_model": "iic/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch",
+    "funasr_vad_model": "fsmn-vad",
+    "funasr_punc_model": "ct-punc",
+    "funasr_device": "cpu",
+    "funasr_ncpu": 0
+}
+```
+
+Equivalent environment variables are `FUNASR_MODEL`, `FUNASR_VAD_MODEL` and `FUNASR_PUNC_MODEL`. Extra models are downloaded at the next container startup into `./models`. CPU is only used when a voice message is being transcribed.
+
 ## Docker image build
 
 The published image (`ghcr.io/kokona-shiki/matrix-stt-bot:latest`) is built for `linux/amd64` only and uses **CPU-only PyTorch** by default. This keeps the GitHub Actions build time and image size low.

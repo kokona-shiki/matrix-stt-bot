@@ -99,6 +99,8 @@ class Bot:
         funasr_device: Optional[str] = None,
         funasr_use_itn: bool = True,
         funasr_ncpu: int = 0,
+        funasr_vad_model: Optional[str] = None,
+        funasr_punc_model: Optional[str] = None,
     ):
         if homeserver is None or user_id is None or device_id is None:
             logger.warning("homeserver, user_id and device_id are required")
@@ -131,7 +133,10 @@ class Bot:
         self.funasr_device = funasr_device
         self.funasr_use_itn = funasr_use_itn
         self.funasr_ncpu = funasr_ncpu
+        self.funasr_vad_model = funasr_vad_model
+        self.funasr_punc_model = funasr_punc_model
         self.funasr_postprocess = None
+        self.funasr_is_sensevoice = False
 
         if self.model_size is None:
             self.model_size = "tiny"
@@ -171,6 +176,10 @@ class Bot:
 
         if self.funasr_model is None:
             self.funasr_model = "iic/SenseVoiceSmall"
+
+        self.funasr_is_sensevoice = (
+            "sensevoice" in self.funasr_model.lower()
+        )
 
         if self.funasr_language is None:
             self.funasr_language = "auto"
@@ -292,6 +301,12 @@ class Bot:
                 "disable_update": True,
             }
 
+            if self.funasr_vad_model:
+                model_kwargs["vad_model"] = self.funasr_vad_model
+
+            if self.funasr_punc_model:
+                model_kwargs["punc_model"] = self.funasr_punc_model
+
             try:
                 has_ncpu = (
                     "ncpu"
@@ -304,10 +319,13 @@ class Bot:
                 model_kwargs["ncpu"] = self.funasr_ncpu
 
             self.model = AutoModel(**model_kwargs)
-            self.funasr_postprocess = rich_transcription_postprocess
+
+            if self.funasr_is_sensevoice:
+                self.funasr_postprocess = rich_transcription_postprocess
 
             logger.info(
-                "FunASR model loaded, CPU threads: %d",
+                "FunASR model loaded (%s), CPU threads: %d",
+                "SenseVoice" if self.funasr_is_sensevoice else "generic",
                 self.funasr_ncpu,
             )
         else:
@@ -864,17 +882,29 @@ class Bot:
         return convert(message, "zh-cn").strip()
 
     def transcribe_funasr(self, filename: str) -> str:
-        result = self.model.generate(
-            input=filename,
-            language=self.funasr_language,
-            use_itn=self.funasr_use_itn,
-            batch_size_s=60,
-        )
+        generate_kwargs = {
+            "input": filename,
+            "batch_size_s": 60,
+        }
+
+        if self.funasr_is_sensevoice:
+            generate_kwargs["language"] = self.funasr_language
+            generate_kwargs["use_itn"] = self.funasr_use_itn
+
+        result = self.model.generate(**generate_kwargs)
 
         if not result:
             return ""
 
-        text = result[0].get("text", "")
+        if self.funasr_is_sensevoice:
+            text = result[0].get("text", "")
+        else:
+            text = "".join(
+                item.get("text", "")
+                for item in result
+                if isinstance(item, dict)
+            )
+
         if not text:
             return ""
 
@@ -994,6 +1024,8 @@ async def main():
             funasr_device=config.get("funasr_device"),
             funasr_use_itn=config.get("funasr_use_itn"),
             funasr_ncpu=config.get("funasr_ncpu"),
+            funasr_vad_model=config.get("funasr_vad_model"),
+            funasr_punc_model=config.get("funasr_punc_model"),
         )
 
         if (
@@ -1034,6 +1066,8 @@ async def main():
             funasr_device=os.environ.get("FUNASR_DEVICE"),
             funasr_use_itn=os.environ.get("FUNASR_USE_ITN"),
             funasr_ncpu=os.environ.get("FUNASR_NCPU"),
+            funasr_vad_model=os.environ.get("FUNASR_VAD_MODEL"),
+            funasr_punc_model=os.environ.get("FUNASR_PUNC_MODEL"),
         )
 
         if (

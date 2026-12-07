@@ -10,6 +10,8 @@
     "funasr_language": "auto",
     "funasr_use_itn": true,
     "funasr_ncpu": 0,
+    "funasr_vad_model": null,
+    "funasr_punc_model": null,
     "cpu_threads": 0,
     "import_keys_path": "element-keys.txt",
     "import_keys_password": "xxxxxxxxxxxx"
