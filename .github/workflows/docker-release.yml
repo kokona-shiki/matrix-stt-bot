@@ -2,8 +2,10 @@ name: Publish Docker image
 
 on:
   workflow_dispatch:
-  release:
-    types: [published]
+  # Disabled: docker-image.yml already publishes the image, and this workflow
+  # would build it a second time for Docker Hub / GHCR.
+  # release:
+  #   types: [published]
 
 jobs:
   push_to_registry:

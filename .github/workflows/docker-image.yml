@@ -34,8 +34,10 @@ jobs:
             type=raw,value=latest
             type=sha,format=long
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+      # Multi-arch builds are disabled for now: amd64-only is much faster.
+      # Uncomment the QEMU step and the arm64 platform below if you really need it.
+      # - name: Set up QEMU
+      #   uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -44,7 +46,8 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64
+          # platforms: linux/amd64,linux/arm64  # requires QEMU step above
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

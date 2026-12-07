@@ -6,6 +6,8 @@ matrix-nio[e2e] == 0.25.2
 more_itertools
 packaging
 requests
-torch
-torchaudio
 zhconv
+
+# torch / torchaudio are installed in Dockerfile:
+#   CPU (default): --index-url https://download.pytorch.org/whl/cpu
+#   GPU (optional): --index-url https://download.pytorch.org/whl/cu121

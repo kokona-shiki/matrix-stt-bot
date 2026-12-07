@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM python:3.11-bullseye as base
 
 FROM base as pybuilder
@@ -10,7 +11,20 @@ RUN set -eux; \
         rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt /requirements.txt
-RUN pip install -U pip setuptools wheel && pip install --user -r /requirements.txt && rm /requirements.txt
+
+# CPU-only PyTorch is the default: much smaller image and faster CI builds.
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install -U pip setuptools wheel && \
+    pip install --user torch torchaudio \
+        --index-url https://download.pytorch.org/whl/cpu && \
+    pip install --user -r /requirements.txt && \
+    rm /requirements.txt
+
+# GPU build (CUDA 12.1 wheels). To use it, comment out the CPU install above
+# and uncomment the block below, then build locally with GPU support.
+# RUN --mount=type=cache,target=/root/.cache/pip \
+#     pip install --user torch torchaudio \
+#         --index-url https://download.pytorch.org/whl/cu121
 
 
 FROM base as runner

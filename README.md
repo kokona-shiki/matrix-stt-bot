@@ -44,6 +44,30 @@ For SenseVoice, `funasr_language` accepts `auto`, `zn`, `en`, `yue`, `ja`, `ko` 
 
 FunASR requires PyTorch and ModelScope model downloads, so the Docker image will be much larger than the Whisper-only setup. All transcription results are converted to Simplified Chinese before being sent back to Matrix.
 
+## Docker image build
+
+The published image (`ghcr.io/kokona-shiki/matrix-stt-bot:latest`) is built for `linux/amd64` only and uses **CPU-only PyTorch** by default. This keeps the GitHub Actions build time and image size low.
+
+Model files are **not** baked into the image. They are downloaded when the container starts, into `/app/models`, which is mounted from `./models` on the host. Recreating the container reuses that cache; delete `./models/models--iic--SenseVoiceSmall` to force a fresh download.
+
+### GPU build (optional)
+
+`Dockerfile` contains both install blocks. CPU is active by default; the GPU block is commented out:
+
+```dockerfile
+# CPU (default)
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --user torch torchaudio \
+        --index-url https://download.pytorch.org/whl/cpu
+
+# GPU (commented out)
+# RUN --mount=type=cache,target=/root/.cache/pip \
+#     pip install --user torch torchaudio \
+#         --index-url https://download.pytorch.org/whl/cu121
+```
+
+To build with CUDA wheels, comment out the CPU `RUN` and uncomment the GPU one, then build locally (the GHCR workflow stays CPU-only). Also set `device: cuda` and `funasr_device: cuda:0` in `config.json`, and run the container with `--gpus all`. Adjust `cu121` to match your NVIDIA driver if needed.
+
 ## Installation and Setup
 
 1. Edit `config.json` or `.env` with proper values
@@ -74,7 +98,7 @@ Tips: set a non-exist `room_id` at the first time to prevent bot handling histor
 ```yaml
 services:
   app:
-    image: ghcr.io/hibobmaster/matrix-stt-bot:latest
+    image: ghcr.io/kokona-shiki/matrix-stt-bot:latest
     container_name: matrix-stt-bot
     restart: always
     # build:
@@ -89,7 +113,7 @@ services:
       - ./stt_db:/app/db
       # import_keys path
       - ./element-keys.txt:/app/element-keys.txt
-      # store whisper models that program will download
+      # store Whisper / FunASR model caches downloaded at startup
       - ./models:/app/models
     networks:
       - matrix_network
