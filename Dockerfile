@@ -23,8 +23,16 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 # GPU build (CUDA 12.1 wheels). To use it, comment out the CPU install above
 # and uncomment the block below, then build locally with GPU support.
 # RUN --mount=type=cache,target=/root/.cache/pip \
+#     pip install -U pip setuptools wheel && \
 #     pip install --user torch torchaudio \
-#         --index-url https://download.pytorch.org/whl/cu121
+#         --index-url https://download.pytorch.org/whl/cu121 && \
+#     pip install --user -r /requirements.txt && \
+#     rm /requirements.txt
+
+# Force these into /root/.local: the global setuptools/wheel install already
+# satisfies `packaging`, otherwise it would be missing in the runner stage.
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --user --ignore-installed packaging more_itertools
 
 
 FROM base as runner

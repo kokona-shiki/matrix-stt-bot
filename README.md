@@ -66,6 +66,8 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 #         --index-url https://download.pytorch.org/whl/cu121
 ```
 
+A separate final step runs `pip install --user --ignore-installed packaging more_itertools` after both blocks. This is needed because the global `setuptools` / `wheel` install already satisfies `packaging`, so a plain `pip install --user -r requirements.txt` would skip it and the final image would be missing it.
+
 To build with CUDA wheels, comment out the CPU `RUN` and uncomment the GPU one, then build locally (the GHCR workflow stays CPU-only). Also set `device: cuda` and `funasr_device: cuda:0` in `config.json`, and run the container with `--gpus all`. Adjust `cu121` to match your NVIDIA driver if needed.
 
 ## Installation and Setup
